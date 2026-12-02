@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#071117" />
     <title>Wayfarer</title>
-    <link rel="stylesheet" href="styles.css?v=lan-multiplayer-131" />
+    <link rel="stylesheet" href="styles.css?v=expedition-overhaul-132" />
   </head>
   <body class="main-menu-open">
     <main class="game-shell">
@@ -302,12 +302,12 @@
         <div class="mission-terminal-body">
           <div class="mission-terminal-brief">
             <span id="mission-terminal-status">ACTIVE EXPEDITION</span>
-            <h3>First Footfall</h3>
-            <p>Restore the Kestrel, establish a powered foothold on Thalassa, and return with a viable fauna sample.</p>
+            <h3 id="mission-terminal-title">First Footfall</h3>
+            <p id="mission-terminal-copy">Restore the Kestrel, establish a powered foothold on Thalassa, and return with a viable fauna sample.</p>
           </div>
           <div id="mission-terminal-stages" class="mission-terminal-stages"></div>
           <footer class="mission-terminal-reward">
-            <div><span>MISSION REWARD</span><strong>VERDITE BIO-HELMET BLUEPRINT</strong><small>Advanced toxin protection · Exosuit Station fabrication</small></div>
+            <div><span id="mission-terminal-reward-label">MISSION REWARD</span><strong id="mission-terminal-reward-title">VERDITE BIO-HELMET BLUEPRINT</strong><small id="mission-terminal-reward-detail">Advanced toxin protection · Exosuit Station fabrication</small></div>
             <button id="mission-terminal-action" type="button" disabled>EXPEDITION IN PROGRESS</button>
           </footer>
         </div>
@@ -326,6 +326,7 @@
           <button class="discovery-tab" data-discovery-tab="creatures" role="tab" aria-selected="false">CREATURES</button>
           <button class="discovery-tab" data-discovery-tab="flora" role="tab" aria-selected="false">FLORA</button>
           <button class="discovery-tab" data-discovery-tab="minerals" role="tab" aria-selected="false">MINERALS</button>
+          <button class="discovery-tab" data-discovery-tab="tutorial" role="tab" aria-selected="false">TUTORIAL</button>
           <button class="discovery-tab" data-discovery-tab="settings" role="tab" aria-selected="false">SETTINGS</button>
         </nav>
         <div class="discovery-content">
@@ -333,6 +334,27 @@
           <section id="discovery-creatures" class="discovery-view" role="tabpanel"></section>
           <section id="discovery-flora" class="discovery-view" role="tabpanel"></section>
           <section id="discovery-minerals" class="discovery-view" role="tabpanel"></section>
+          <section id="discovery-tutorial" class="discovery-view tutorial-view" role="tabpanel">
+            <header class="tutorial-intro"><span>FIELD MANUAL // KESTREL OS</span><h3>Build, explore, improve</h3><p>Complete First Footfall, then use the Kestrel mission terminal to run repeatable Expedition Directives and raise your Pathfinder rank.</p></header>
+            <ol class="tutorial-steps">
+              <li><b>01</b><div><strong>Gather and survive</strong><span>Explore with WASD. Hold E near flora, minerals, and ore to use the multi-tool. Scan unknown fauna with F before collecting samples or engaging predators.</span></div></li>
+              <li><b>02</b><div><strong>Restore the Kestrel</strong><span>Harvest carbon biomass and crystals, place a crafting table, and fabricate Launch Fuel. Enter the ship with U and take the cockpit with E.</span></div></li>
+              <li><b>03</b><div><strong>Establish a foothold</strong><span>Open Build with B, claim a site using a base computer, then deploy an underground entrance. Connect solar power or a charged battery with power cable.</span></div></li>
+              <li><b>04</b><div><strong>Expand underground</strong><span>Hold E against unexcavated rock to dig. Add rooms, corridors, storage, refinery equipment, and life-support systems only where enough ground has been cleared.</span></div></li>
+              <li><b>05</b><div><strong>Advance your rank</strong><span>After First Footfall, directives reward components, planetary materials, and permanent multi-tool bonuses. Completed directives are claimed at the Kestrel mission terminal.</span></div></li>
+            </ol>
+            <section class="tutorial-controls" aria-label="Control reference">
+              <h3>CONTROL REFERENCE</h3>
+              <div><kbd>WASD</kbd><span>Move or steer</span></div><div><kbd>SHIFT</kbd><span>Sprint or boost</span></div>
+              <div><kbd>E</kbd><span>Interact, mine, or fire</span></div><div><kbd>F</kbd><span>Analyze fauna</span></div>
+              <div><kbd>U</kbd><span>Enter or leave ship</span></div><div><kbd>1–8</kbd><span>Select hotbar slot</span></div>
+              <div><kbd>I</kbd><span>Inventory and crafting</span></div><div><kbd>B</kbd><span>Construction catalog</span></div>
+              <div><kbd>TAB</kbd><span>Archive and settings</span></div><div><kbd>M</kbd><span>Planetary map</span></div>
+              <div><kbd>X</kbd><span>Quick actions</span></div><div><kbd>Q</kbd><span>Cycle space target</span></div>
+              <div><kbd>R</kbd><span>Rotate construction</span></div><div><kbd>C</kbd><span>Recover structure</span></div>
+              <div><kbd>− / +</kbd><span>Camera zoom</span></div><div><kbd>ESC</kbd><span>Close or pause</span></div>
+            </section>
+          </section>
           <section id="discovery-settings" class="discovery-view settings-view" role="tabpanel">
             <label class="setting-row cycle-setting" for="setting-cycle-speed">
               <span><strong>Day/Night Cycle</strong><small>Adjust the speed of planetary rotation or pause local time.</small></span>
@@ -407,6 +429,6 @@
         <p>Verdant moon • Sentinel presence low</p>
       </div>
     </main>
-    <script src="game.js?v=crafting-modules-175"></script>
+    <script src="game.js?v=expedition-overhaul-177"></script>
   </body>
 </html>

@@ -2,6 +2,8 @@
 
 A browser-based 2D space exploration game with planetary flight, procedural caves, base building, crafting, creature discovery, survival systems, space stations, and top-down exploration.
 
+After completing the First Footfall mission, the Kestrel mission terminal issues repeatable Expedition Directives across all three planets. Directives reward crafting supplies and Pathfinder experience; increasing rank permanently improves multi-tool energy, mining, and combat output.
+
 ## Run locally or on LAN
 
 Install dependencies once, then start the Wayfarer server:
@@ -23,4 +25,7 @@ The Node server is required for LAN co-op. Connected explorers see each other's 
 - `I`: Inventory
 - `M`: Planet map
 - `X`: Quick actions
+- `B`: Construction catalog
+- `F`: Analyze unknown fauna
+- `U`: Enter or leave the Kestrel
 - `-` / `+`: Camera zoom

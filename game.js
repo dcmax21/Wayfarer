@@ -88,8 +88,13 @@ const ui = {
   craftingRecipes: document.querySelector("#crafting-recipe-list"),
   missionTerminal: document.querySelector("#mission-terminal-panel"),
   missionTerminalStatus: document.querySelector("#mission-terminal-status"),
+  missionTerminalTitle: document.querySelector("#mission-terminal-title"),
+  missionTerminalCopy: document.querySelector("#mission-terminal-copy"),
   missionTerminalStages: document.querySelector("#mission-terminal-stages"),
   missionTerminalAction: document.querySelector("#mission-terminal-action"),
+  missionTerminalRewardLabel: document.querySelector("#mission-terminal-reward-label"),
+  missionTerminalRewardTitle: document.querySelector("#mission-terminal-reward-title"),
+  missionTerminalRewardDetail: document.querySelector("#mission-terminal-reward-detail"),
   hotbar: document.querySelector("#hotbar"),
   buildToolbar: document.querySelector("#build-toolbar"),
   buildSelectionName: document.querySelector("#build-selection-name"),
@@ -489,6 +494,14 @@ const campaignStages = [
   { title: "Fuel the Kestrel", copy: "Fabricate Launch Fuel at a crafting table and prepare for orbit." },
   { title: "Power a Thalassan Shelter", copy: "Wire an underground entrance to a working power source." },
   { title: "Collect a Fauna Sample", copy: "Analyze a peaceful creature, equip a Bio-Syringe, and collect its sample." },
+];
+const expedition = { rank: 1, xp: 0, completed: 0, sequence: 0, contract: null };
+const expeditionDirectiveTemplates = [
+  { type: "flora", title: "Xenobotany Sweep", action: "Harvest botanical specimens", required: 6, xp: 80, reward: { carbon_biomass: 4, crystal: 2 } },
+  { type: "mineral", title: "Subsurface Assay", action: "Extract mineral deposits", required: 5, xp: 90, reward: { copper_ore: 3, silica: 3, crystal: 2 } },
+  { type: "hunt", title: "Predator Control", action: "Neutralize hostile fauna", required: 2, xp: 110, reward: { iron_ingot: 2, crystal: 3 } },
+  { type: "sample", title: "Living Archive", action: "Collect viable fauna samples", required: 2, xp: 100, reward: { circuit_board: 1, glass_panel: 2, flora: 4 } },
+  { type: "planetfall", title: "Frontier Planetfall", action: "Land on the assigned world", required: 1, xp: 120, reward: { launch_fuel: 1, copper_ingot: 2, crystal: 2 } },
 ];
 const toolUpgrades = { mining: 0, capacity: 0, range: 0, combat: 0 };
 const toolUpgradeDefinitions = {
@@ -1554,10 +1567,11 @@ function undergroundDigTarget() {
   return null;
 }
 
-function toolEnergyCapacity() { return 100 + toolUpgrades.capacity * 25; }
+function expeditionRankBonus() { return Math.min(10, Math.max(0, expedition.rank - 1)); }
+function toolEnergyCapacity() { return 100 + toolUpgrades.capacity * 25 + expeditionRankBonus() * 5; }
 function toolRange() { return 62 + toolUpgrades.range * 24; }
-function miningRate() { return (1 + toolUpgrades.mining * .35) * (1 + armorStats().mining); }
-function combatRate() { return (1 + toolUpgrades.combat * .4) * (1 + armorStats().combat); }
+function miningRate() { return (1 + toolUpgrades.mining * .35) * (1 + armorStats().mining) * (1 + expeditionRankBonus() * .02); }
+function combatRate() { return (1 + toolUpgrades.combat * .4) * (1 + armorStats().combat) * (1 + expeditionRankBonus() * .02); }
 function playerMoveSpeed() {
   const stormDrag = state.mode === "planet" ? 1 - stormSnapshot().intensity * .12 : 1;
   return player.speed * (1 + armorStats().speed) * stormDrag;
@@ -2035,9 +2049,14 @@ function baseCollisionAt(x, y) {
     const localX = (dx * Math.cos(angle) - dy * Math.sin(angle)) / BUILD_SCALE; const localY = (dx * Math.sin(angle) + dy * Math.cos(angle)) / BUILD_SCALE;
     if (piece.type === "hallway") return circleHitsRect(localX, localY, -34, -20, 34, -14) || circleHitsRect(localX, localY, -34, 14, 34, 20);
     const roomHalf = 32 * (piece.type === "greenhouse" ? GREENHOUSE_SCALE : ROOM_SCALE); const wallInner = roomHalf - 7; const doorwayHalf = piece.type === "greenhouse" ? 28 : 20;
+    const passageHalf = piece.type === "greenhouse" ? 20 : 13; const frameDepth = piece.type === "greenhouse" ? 22 : 16;
     return [
       [-roomHalf, -roomHalf, -doorwayHalf, -wallInner], [doorwayHalf, -roomHalf, roomHalf, -wallInner], [-roomHalf, wallInner, -doorwayHalf, roomHalf], [doorwayHalf, wallInner, roomHalf, roomHalf],
       [-roomHalf, -wallInner, -wallInner, -doorwayHalf], [-roomHalf, doorwayHalf, -wallInner, wallInner], [wallInner, -wallInner, roomHalf, -doorwayHalf], [wallInner, doorwayHalf, roomHalf, wallInner],
+      [-doorwayHalf, -roomHalf, -passageHalf, -wallInner + frameDepth], [passageHalf, -roomHalf, doorwayHalf, -wallInner + frameDepth],
+      [-doorwayHalf, wallInner - frameDepth, -passageHalf, roomHalf], [passageHalf, wallInner - frameDepth, doorwayHalf, roomHalf],
+      [-roomHalf, -doorwayHalf, -wallInner + frameDepth, -passageHalf], [-roomHalf, passageHalf, -wallInner + frameDepth, doorwayHalf],
+      [wallInner - frameDepth, -doorwayHalf, roomHalf, -passageHalf], [wallInner - frameDepth, passageHalf, roomHalf, doorwayHalf],
     ].some(rect => circleHitsRect(localX, localY, ...rect));
   });
 }
@@ -2186,6 +2205,16 @@ function applySaveGame(data) {
     campaign.stage = ownsVerditeBlueprintGear || materialAmount("thalassa_sample") > 0 ? 3 : establishedShelter ? 2 : ship.repaired ? 1 : 0;
     campaign.rewardClaimed = ownsVerditeBlueprintGear; campaign.blueprintUnlocked = ownsVerditeBlueprintGear;
   }
+  if (data.expedition && typeof data.expedition === "object") {
+    expedition.rank = finite(data.expedition.rank) ? Math.max(1, Math.min(20, Math.floor(data.expedition.rank))) : 1;
+    expedition.xp = finite(data.expedition.xp) ? Math.max(0, Math.floor(data.expedition.xp)) : 0;
+    expedition.completed = finite(data.expedition.completed) ? Math.max(0, Math.floor(data.expedition.completed)) : 0;
+    expedition.sequence = finite(data.expedition.sequence) ? Math.max(0, Math.floor(data.expedition.sequence)) : expedition.completed;
+    expedition.contract = createExpeditionContract(expedition.sequence);
+    if (data.expedition.contract?.id === expedition.contract.id && finite(data.expedition.contract.progress)) expedition.contract.progress = Math.max(0, Math.min(expedition.contract.required, Math.floor(data.expedition.contract.progress)));
+  }
+  if (campaign.rewardClaimed) ensureExpeditionContract();
+  if (finite(data.player?.tool)) player.tool = Math.max(0, Math.min(toolEnergyCapacity(), data.player.tool));
   if (campaign.stage > 0) ship.repaired = true;
   stationVisited = Boolean(data.stationVisited);
   if (state.planet === 0) {
@@ -2234,6 +2263,7 @@ function saveGame(options = {}) {
     baseProduction,
     refineryJobs: [...refineryJobs.entries()],
     campaign: { ...campaign },
+    expedition: { ...expedition, contract: expedition.contract ? { ...expedition.contract, reward: { ...expedition.contract.reward } } : null },
     stationVisited,
     discoveries: {
       planets: [...discoveries.planets], creatures: [...discoveries.creatures.entries()], flora: [...discoveries.flora.entries()], minerals: [...discoveries.minerals.entries()],
@@ -4066,8 +4096,57 @@ function thalassanShelterStatus() {
   return { complete: powered, entrance, powered };
 }
 
+function directiveRewardText(reward) {
+  return Object.entries(reward).map(([item, amount]) => `${amount} ${(resourceDefinitions[item]?.name || itemDefinitions[item]?.name || item.replaceAll("_", " ")).toUpperCase()}`).join(" · ");
+}
+
+function createExpeditionContract(sequence = expedition.sequence) {
+  const template = expeditionDirectiveTemplates[sequence % expeditionDirectiveTemplates.length];
+  const planet = template.type === "planetfall" ? (sequence + 1) % planets.length : sequence % planets.length;
+  return {
+    id: `${sequence}:${template.type}:${planet}`, type: template.type, title: template.title, action: template.action,
+    planet, required: template.required, progress: 0, xp: template.xp + Math.min(80, expedition.rank * 5), reward: { ...template.reward },
+  };
+}
+
+function ensureExpeditionContract() {
+  if (campaign.rewardClaimed && !expedition.contract) expedition.contract = createExpeditionContract();
+  return expedition.contract;
+}
+
+function expeditionXpThreshold(rank = expedition.rank) { return 100 + Math.max(0, rank - 1) * 50; }
+
+function addExpeditionXp(amount) {
+  expedition.xp += amount; let rankedUp = false;
+  while (expedition.xp >= expeditionXpThreshold() && expedition.rank < 20) {
+    expedition.xp -= expeditionXpThreshold(); expedition.rank++; rankedUp = true;
+  }
+  if (rankedUp) { player.tool = toolEnergyCapacity(); showToast(`PATHFINDER RANK ${expedition.rank} · MULTI-TOOL OUTPUT INCREASED`); }
+  return rankedUp;
+}
+
+function recordExpeditionProgress(type, amount = 1, planet = state.planet) {
+  const contract = ensureExpeditionContract();
+  if (!contract || contract.type !== type || contract.planet !== planet || contract.progress >= contract.required) return;
+  contract.progress = Math.min(contract.required, contract.progress + amount); renderCampaignObjective(); renderMissionTerminal(); saveGame();
+  if (contract.progress >= contract.required) showToast("DIRECTIVE COMPLETE · RETURN TO KESTREL");
+  else showToast(`DIRECTIVE UPDATED · ${contract.progress}/${contract.required}`);
+}
+
+function expeditionObjectiveData() {
+  const contract = ensureExpeditionContract();
+  if (!contract) return { title: "Expedition Program", copy: "Access the Kestrel mission terminal to receive a directive.", count: "TERMINAL REQUIRED", progress: 0 };
+  const complete = contract.progress >= contract.required; const planet = planets[contract.planet].name;
+  return {
+    title: contract.title,
+    copy: complete ? "Directive complete. Return to the Kestrel mission terminal to claim the reward." : `${contract.action} on ${planet}.`,
+    count: complete ? "DEBRIEF READY" : `${contract.progress} / ${contract.required} · ${planet.toUpperCase()}`,
+    progress: contract.progress / contract.required * 100,
+  };
+}
+
 function campaignObjectiveData() {
-  if (campaign.rewardClaimed) return { title: "First Footfall Complete", copy: "Verdite Bio-Helmet fabrication is available at powered Exosuit Stations.", count: "BLUEPRINT UNLOCKED", progress: 100 };
+  if (campaign.rewardClaimed) return expeditionObjectiveData();
   if (campaign.stage === 0) {
     const fuel = launchFuelCount();
     return { title: "Fuel the Kestrel", copy: "Fabricate Launch Fuel from 2 Carbon Biomass and 1 Crystal at a crafting table.", count: fuel ? `${fuel} FUEL READY` : "LAUNCH FUEL REQUIRED", progress: fuel ? 100 : 0 };
@@ -4102,13 +4181,31 @@ function updateCampaignProgress() {
 
 function renderMissionTerminal() {
   if (!ui.missionTerminal || ui.missionTerminal.hidden) return;
-  ui.missionTerminalStatus.textContent = campaign.rewardClaimed ? "EXPEDITION ARCHIVED" : campaign.stage >= 3 ? "DEBRIEF AVAILABLE" : "ACTIVE EXPEDITION";
+  if (campaign.rewardClaimed) {
+    const contract = ensureExpeditionContract(); const complete = contract.progress >= contract.required; const threshold = expeditionXpThreshold();
+    ui.missionTerminalStatus.textContent = `PATHFINDER RANK ${expedition.rank} · ${expedition.completed} DIRECTIVES COMPLETE`;
+    ui.missionTerminalTitle.textContent = contract.title;
+    ui.missionTerminalCopy.textContent = complete ? "Field requirements satisfied. Submit the directive to receive supplies and Pathfinder experience." : `${contract.action} on ${planets[contract.planet].name}. Progress is recorded automatically in the field.`;
+    ui.missionTerminalStages.innerHTML = `
+      <section class="mission-stage active"><b>01</b><strong>ASSIGNMENT</strong><span>${planets[contract.planet].name.toUpperCase()} · ${contract.action.toUpperCase()}</span></section>
+      <section class="mission-stage ${complete ? "complete" : "active"}"><b>${complete ? "✓" : "02"}</b><strong>FIELD PROGRESS</strong><span>${contract.progress} / ${contract.required} COMPLETE</span></section>
+      <section class="mission-stage"><b>R${String(expedition.rank).padStart(2, "0")}</b><strong>PATHFINDER RANK</strong><span>${expedition.xp} / ${threshold} XP · +${expeditionRankBonus() * 5} ENERGY</span></section>`;
+    ui.missionTerminalRewardLabel.textContent = `DIRECTIVE REWARD · ${contract.xp} XP`;
+    ui.missionTerminalRewardTitle.textContent = directiveRewardText(contract.reward);
+    ui.missionTerminalRewardDetail.textContent = "Higher Pathfinder ranks permanently improve multi-tool capacity, mining, and combat output.";
+    ui.missionTerminalAction.disabled = !complete; ui.missionTerminalAction.textContent = complete ? "CLAIM REWARD" : "DIRECTIVE IN PROGRESS";
+    return;
+  }
+  ui.missionTerminalStatus.textContent = campaign.stage >= 3 ? "DEBRIEF AVAILABLE" : "ACTIVE EXPEDITION";
+  ui.missionTerminalTitle.textContent = "First Footfall";
+  ui.missionTerminalCopy.textContent = "Restore the Kestrel, establish a powered foothold on Thalassa, and return with a viable fauna sample.";
   ui.missionTerminalStages.innerHTML = campaignStages.map((stage, index) => {
     const complete = campaign.stage > index || campaign.rewardClaimed; const active = !complete && campaign.stage === index;
     return `<section class="mission-stage ${complete ? "complete" : active ? "active" : ""}"><b>${complete ? "✓" : String(index + 1).padStart(2, "0")}</b><strong>${stage.title}</strong><span>${stage.copy}</span></section>`;
   }).join("");
-  ui.missionTerminalAction.disabled = campaign.stage < 3 || campaign.rewardClaimed;
-  ui.missionTerminalAction.textContent = campaign.rewardClaimed ? "BLUEPRINT RECEIVED" : campaign.stage >= 3 ? "TRANSMIT REPORT" : "EXPEDITION IN PROGRESS";
+  ui.missionTerminalRewardLabel.textContent = "MISSION REWARD"; ui.missionTerminalRewardTitle.textContent = "VERDITE BIO-HELMET BLUEPRINT";
+  ui.missionTerminalRewardDetail.textContent = "Advanced toxin protection · Exosuit Station fabrication";
+  ui.missionTerminalAction.disabled = campaign.stage < 3; ui.missionTerminalAction.textContent = campaign.stage >= 3 ? "TRANSMIT REPORT" : "EXPEDITION IN PROGRESS";
 }
 
 function openMissionTerminal() {
@@ -4122,9 +4219,19 @@ function closeMissionTerminal() {
 }
 
 function claimCampaignReward() {
-  if (campaign.stage < 3 || campaign.rewardClaimed) return;
+  if (campaign.rewardClaimed) { claimExpeditionReward(); return; }
+  if (campaign.stage < 3) return;
   campaign.rewardClaimed = true; campaign.blueprintUnlocked = true; addItem("circuit_board", 2); player.inventory.crystal += 3;
+  ensureExpeditionContract();
   updateUI(); renderMissionTerminal(); renderCraftingPanel(); saveGame(); showToast("VERDITE BIO-HELMET BLUEPRINT UNLOCKED");
+}
+
+function claimExpeditionReward() {
+  const contract = ensureExpeditionContract(); if (!contract || contract.progress < contract.required) return;
+  for (const [item, amount] of Object.entries(contract.reward)) changeMaterial(item, amount);
+  expedition.completed++; expedition.sequence++; const rankedUp = addExpeditionXp(contract.xp); expedition.contract = createExpeditionContract();
+  updateUI(); renderCampaignObjective(); renderMissionTerminal(); saveGame();
+  if (!rankedUp) showToast(`DIRECTIVE REWARD SECURED · +${contract.xp} XP`);
 }
 
 function updateBaseSystemsPanel(metrics = undergroundBaseMetrics()) {
@@ -4148,6 +4255,7 @@ function updateBaseSystemsPanel(metrics = undergroundBaseMetrics()) {
 
 function updateUndergroundObjective(metrics = undergroundBaseMetrics()) {
   if (!campaign.rewardClaimed) { renderCampaignObjective(); return; }
+  if (ensureExpeditionContract()) { renderCampaignObjective(); return; }
   let systems = 0; let online = 0;
   for (const piece of undergroundPieces[state.planet]) if (["room", "greenhouse", "storage", "generator", "refinery", "workLight", "planter", "medStation", "exosuitStation"].includes(piece.type)) {
     systems++; if (metrics.network.poweredIds.has(piece.id)) online++;
@@ -4884,7 +4992,10 @@ function update(dt) {
         state.mineProgress += dt * combatRate(); consumeToolEnergy(dt * 24);
         creature.health = Math.max(0, creature.health - dt * 68 * combatRate()); creature.alert = 3; creature.hitAnim = 1; camera.shake = 2;
         if (state.mineProgress >= 1.25 || creature.health <= 0) {
-          creature.alive = false; showToast(`${creature.species.name.toUpperCase()} NEUTRALIZED`); state.mineProgress = 0; keys.delete("e");
+          const planetaryOre = ["verdite_ore", "ignicite_ore", "cryocite_ore"][state.planet];
+          creature.alive = false; addItem(planetaryOre, 1); player.inventory.crystal += 1; updateUI();
+          showToast(`${creature.species.name.toUpperCase()} NEUTRALIZED · RARE ORE +1 · CRYSTAL +1`); state.mineProgress = 0; keys.delete("e");
+          recordExpeditionProgress("hunt", 1);
         }
         } else if (!keys.has("e")) state.mineProgress = Math.max(0, state.mineProgress - dt * 2);
         ui.interactionProgress.style.setProperty("--progress", `${Math.min(100, state.mineProgress / 1.25 * 100)}%`);
@@ -4893,7 +5004,8 @@ function update(dt) {
         if (keys.has("e")) {
           state.harvesting = { x: creature.x, y: creature.y }; aimPlayerAt(creature.x, creature.y); state.mineProgress += dt;
           if (state.mineProgress >= .9) {
-            const sample = ["thalassa_sample", "vesper_sample", "orison_sample"][state.planet]; addItem(sample); creature.sampled = true; state.mineProgress = 0; keys.delete("e"); updateUI(); saveGame(); showToast(`${itemDefinitions[sample].name.toUpperCase()} COLLECTED`);
+            const sample = ["thalassa_sample", "vesper_sample", "orison_sample"][state.planet]; addItem(sample); creature.sampled = true; state.mineProgress = 0; keys.delete("e"); updateUI();
+            showToast(`${itemDefinitions[sample].name.toUpperCase()} COLLECTED`); recordExpeditionProgress("sample", 1); saveGame();
           }
         } else state.mineProgress = Math.max(0, state.mineProgress - dt * 2);
         ui.interactionProgress.style.setProperty("--progress", `${Math.min(100, state.mineProgress / .9 * 100)}%`);
@@ -4923,6 +5035,7 @@ function collect(target) {
     addItem("resin_sap", resinAmount); addItem("carbon_biomass", biomassAmount);
     showToast(`FLORA +${amount} · RESIN +${resinAmount} · BIOMASS +${biomassAmount}`);
   } else showToast(`+${amount} ${(target.type === "ore" ? itemDefinitions[target.item].name : target.type).toUpperCase()}`);
+  recordExpeditionProgress(target.type === "flora" ? "flora" : "mineral", 1);
   updateUI(); saveGame();
 }
 
@@ -5165,7 +5278,7 @@ function updateMainMenu() {
   const continueLabel = gameSessionStarted ? "RESUME EXPEDITION" : storedSaveAvailable ? "CONTINUE EXPEDITION" : "BEGIN EXPEDITION";
   ui.mainMenuContinue.querySelector("strong").textContent = continueLabel;
   ui.mainMenuNew.hidden = !storedSaveAvailable && !gameSessionStarted;
-  const stage = campaign.rewardClaimed ? "FIRST FOOTFALL COMPLETE" : `FIRST FOOTFALL · STAGE ${Math.min(3, campaign.stage + 1)}/3`;
+  const stage = campaign.rewardClaimed ? `PATHFINDER RANK ${expedition.rank} · ${expedition.completed} DIRECTIVES` : `FIRST FOOTFALL · STAGE ${Math.min(3, campaign.stage + 1)}/3`;
   ui.mainMenuSaveSummary.textContent = storedSaveAvailable ? `${planets[state.planet].name} · ${stage}` : "THALASSA · NEW EXPEDITION";
   syncMainMenuSettings();
 }
@@ -5233,7 +5346,7 @@ function beginPlanetReentry(index) {
 function completePlanetReentry() {
   ship.x = 90; ship.y = -80; ship.angle = Math.PI / 2; ship.vx = 0; ship.vy = 0;
   ui.resources.hidden = false; ui.hotbar.hidden = false; ui.targetControl.hidden = true; ui.toolLabel.textContent = "THR";
-  updateUI(); enterPlanetFlight(); reentry.surfaceFade = 1; document.body.classList.remove("cinematic"); saveGame();
+  updateUI(); enterPlanetFlight(); reentry.surfaceFade = 1; document.body.classList.remove("cinematic"); recordExpeditionProgress("planetfall", 1, state.planet); saveGame();
 }
 
 function drawPlanetScene(showPlayer = true) {

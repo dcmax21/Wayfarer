@@ -759,6 +759,23 @@ kbd { display: inline-flex; height: 25px; min-width: 25px; align-items: center; 
 .archive-empty strong { display: block; color: #b8c9c4; font-size: 12px; }
 .archive-empty span { display: block; margin-top: 7px; font-size: 9px; text-transform: uppercase; }
 .settings-view { align-content: start; gap: 8px; }
+.tutorial-view { align-content: start; gap: 18px; }
+.tutorial-intro { padding: 4px 2px 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
+.tutorial-intro span { color: var(--hud-amber); font-size: 8px; font-weight: 900; }
+.tutorial-intro h3 { margin: 7px 0 6px; font-size: 22px; }
+.tutorial-intro p { max-width: 690px; margin: 0; color: #9cafaa; font-size: 10px; line-height: 1.6; }
+.tutorial-steps { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid rgba(255,255,255,.1); }
+.tutorial-steps li { min-height: 76px; display: grid; grid-template-columns: 44px minmax(0,1fr); align-items: center; gap: 14px; padding: 12px 4px; border-bottom: 1px solid rgba(255,255,255,.1); }
+.tutorial-steps li > b { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(98,220,237,.38); color: var(--hud-cyan); font-size: 8px; }
+.tutorial-steps strong, .tutorial-steps span { display: block; }
+.tutorial-steps strong { font-size: 11px; }
+.tutorial-steps span { margin-top: 5px; color: #879b96; font-size: 9px; line-height: 1.5; }
+.tutorial-controls { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); border: 1px solid rgba(255,255,255,.11); }
+.tutorial-controls h3 { grid-column: 1 / -1; margin: 0; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,.1); color: #78918b; font-size: 8px; }
+.tutorial-controls > div { min-height: 42px; display: grid; grid-template-columns: 76px minmax(0,1fr); align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.tutorial-controls > div:nth-child(even) { border-right: 1px solid rgba(255,255,255,.07); }
+.tutorial-controls kbd { width: fit-content; min-width: 30px; height: 22px; padding: 0 7px; justify-content: center; border: 1px solid rgba(98,220,237,.35); background: #10262b; color: #dff7f5; font-size: 7px; font-weight: 900; }
+.tutorial-controls span { color: #9cafaa; font-size: 8px; }
 .setting-row { position: relative; min-height: 70px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 14px 16px; border: 1px solid rgba(255,255,255,.11); background: #091a1e; cursor: pointer; }
 .setting-row strong, .setting-row small { display: block; }
 .setting-row strong { font-size: 12px; }
@@ -903,6 +920,8 @@ kbd { display: inline-flex; height: 25px; min-width: 25px; align-items: center; 
   .discovery-header { min-height: 70px; padding: 14px 16px 11px; }
   .discovery-content { padding: 14px; }
   .discovery-tab { min-width: 104px; padding: 0 13px; }
+  .tutorial-controls { grid-template-columns: 1fr; }
+  .tutorial-controls > div:nth-child(even) { border-right: 0; }
   .planet-catalog, .specimen-catalog { grid-template-columns: 1fr; }
   .planet-entry img { aspect-ratio: 2.1; }
   .mission-terminal-panel { width: calc(100vw - 16px); }
